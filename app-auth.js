@@ -34,6 +34,9 @@ function privateJournalSave() {
 }
 function showPrivateState(value) {
   state = HJPrivate.normalize(value);
+  for (const account of state.accounts) {
+    if (account.trades.some(t => t.runningBalance == null)) recalcBalances(account);
+  }
   loadSettings();
   document.documentElement.setAttribute('data-theme', state.theme);
   updateThemeBtn(); performRender(); updateProfileUI();

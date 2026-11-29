@@ -118,6 +118,8 @@ Internet access is required to authenticate, open or edit the private journal. T
 
 A first visit needs a connection, and offline availability depends on a successfully installed cache. Installation options and standalone behavior vary by browser and device; a home-screen shortcut is not proof of a standalone PWA installation. Worker updates follow the browser's normal lifecycle and may wait for older app windows to close.
 
+MT5 imports use the broker calendar date and skip repeated broker tickets within the selected account. The preview flags potential ticketless duplicates and lets you include each row. Dates missing from a report use the import day. A zero-net trade resets the win/loss streak. Manual crypto entry is disabled until broker contract sizes are supported. If a large draft exceeds tab storage and cloud sync fails, export the recovery draft before reloading or closing the tab.
+
 Imports depend on supported trade-file formats; XLS/XLSX spreadsheets are not accepted by the local MT5 parser. The rolling backup is not archival storage, sync conflicts need explicit reconciliation, and exports are not a promised round-trip restore format. This repository is a trading journal, not a broker connection or order-execution service. Its metrics and ranks are review aids, not investment advice or performance guarantees.
 
 ## Attribution

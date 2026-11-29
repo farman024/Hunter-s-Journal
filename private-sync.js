@@ -6,6 +6,20 @@
   'use strict';
   const copy = value => JSON.parse(JSON.stringify(value));
   const emptyState = () => ({ accounts: [], activeAccount: null, theme: 'dark', hunterName: '', hunterAvatar: '' });
+  function ensureSessions(account) {
+    const dates = new Set(account.sessions.map(session => session.date));
+    for (const trade of account.trades) {
+      if (!trade.sessionDate) {
+        const d = new Date(trade.timestamp);
+        if (!Number.isFinite(d.getTime())) continue;
+        trade.sessionDate = [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+      }
+      if (dates.has(trade.sessionDate)) continue;
+      dates.add(trade.sessionDate);
+      account.sessions.push({ date: trade.sessionDate, intent: '', postNote: '', emotion: '', breaches: '' });
+    }
+    account.sessions.sort((a,b) => b.date.localeCompare(a.date));
+  }
   function normalize(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value) || !Array.isArray(value.accounts)) throw new Error('Invalid journal; original data has not been replaced.');
     const next = copy(value);
@@ -21,6 +35,7 @@
         if (!t || typeof t !== 'object') throw new Error('Invalid trade.');
         if (t.timestamp == null) t.timestamp = t.id || 0;
       });
+      ensureSessions(a);
     });
     next.theme = next.theme || 'dark';
     next.hunterName = next.hunterName || '';
@@ -41,7 +56,7 @@
     key(id = this.userId) { return `hj:private:v1:${id}:draft`; }
     active(epoch) { return epoch === this.epoch && !!this.userId; }
     readDraft() {
-      const text = this.storage.getItem(this.key());
+      const text = this.recoveryText();
       if (!text) return null;
       const draft = JSON.parse(text);
       if (draft.userId !== this.userId || !Number.isSafeInteger(draft.baseRevision) || draft.baseRevision < 0) throw new Error('Invalid private recovery draft.');
@@ -49,14 +64,22 @@
       return draft;
     }
     remember(data, baseRevision = this.revision) {
-      this.storage.setItem(this.key(), JSON.stringify({ userId: this.userId, baseRevision, data, savedAt: new Date().toISOString() }));
+      const text = JSON.stringify({ userId: this.userId, baseRevision, data, savedAt: new Date().toISOString() });
+      try {
+        this.storage.setItem(this.key(), text);
+        this.memoryDraft = null;
+      } catch (error) {
+        if (error.name !== 'QuotaExceededError') throw error;
+        this.memoryDraft = text;
+      }
     }
     lock() {
+      this.memoryDraft = null;
       ++this.epoch; this.userId = null; this.client = null; this.mode = 'locked';
       this.pending = null; this.activeWrite = null; this.revision = 0;
       this.onLock();
     }
-    clearOwnDraft() { if (this.userId) this.storage.removeItem(this.key()); }
+    clearOwnDraft() { this.memoryDraft = null; if (this.userId) this.storage.removeItem(this.key()); }
     async open(session) {
       this.lock();
       if (!session || !session.user || !session.access_token) return false;
@@ -92,7 +115,7 @@
     save(value) {
       if (this.mode !== 'ready' || !this.userId) throw new Error('Sign in and load your private journal before saving.');
       const data = normalize(value);
-      this.remember(data); // Fail visibly if recovery storage cannot persist; do not pretend synced.
+      this.remember(data);
       this.pending = { data, sequence: ++this.sequence };
       this.onStatus('pending');
       return this.flush();
@@ -118,7 +141,7 @@
           const row = checkRow(Array.isArray(data) ? data[0] : data);
           this.revision = row.revision;
           if (this.pending.sequence === job.sequence) {
-            this.pending = null; this.storage.removeItem(this.key());
+            this.pending = null; this.clearOwnDraft();
           } else this.remember(this.pending.data);
           this.onStatus(this.pending ? 'pending' : 'ok');
         } catch (error) {
@@ -126,8 +149,8 @@
           // Unknown outcomes (including lost successful responses) are not retried automatically.
           // Reload re-reads the server revision and preserves this draft as a recoverable conflict.
           if (error.code === 'PT409' || error.code === '40001' || error.code === '23505') {
-            this.mode = 'conflict'; this.onLock(); this.onStatus('conflict');
-          } else this.onStatus('error', 'Save not confirmed. Your private draft is retained. Reload to reconcile before retrying.');
+            this.mode = 'conflict'; this.onLock(); this.onStatus('conflict', this.memoryDraft ? 'Cloud revision conflict and tab storage is full. Export your draft before reloading.' : undefined);
+          } else this.onStatus('error', this.memoryDraft ? 'Cloud save failed and tab storage is full. Export your draft before closing or reloading.' : 'Save not confirmed. Your private draft is retained. Reload to reconcile before retrying.');
           // Lock further writes until a fresh authenticated read establishes server state.
           if (this.mode !== 'conflict') { this.mode = 'error'; this.onLock(); }
           return false;
@@ -157,12 +180,12 @@
       }
     }
     recovery() { return this.userId ? this.readDraft() : null; }
-    recoveryText() { return this.userId ? this.storage.getItem(this.key()) : null; }
+    recoveryText() { return this.userId ? this.memoryDraft || this.storage.getItem(this.key()) : null; }
     async discardDraftAndReload(session) {
       // Caller must explicitly confirm local discard; this never overwrites the remote row.
       this.clearOwnDraft();
       return this.open(session);
     }
   }
-  return { Journal, emptyState, normalize, checkRow };
+  return { ensureSessions, Journal, emptyState, normalize, checkRow };
 });
