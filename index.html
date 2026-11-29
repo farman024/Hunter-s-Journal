@@ -1651,8 +1651,20 @@ button,[role=button],.journal-day-header,input,select,.tab-btn{touch-action:mani
         </div>
       </div>
       
+      <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:12px;">
+        <h4 style="font-family:'Cinzel',serif;font-size:0.85rem;color:var(--accent3);letter-spacing:1px;margin-bottom:12px;">ACCOUNT &amp; AUDIO</h4>
+        <div style="margin-bottom:8px;">
+          <span id="settingsSignedInEmail" style="font-size:0.9rem;color:var(--text2);word-break:break-all;"></span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <button class="btn btn-outline btn-sm" onclick="enableAudio()">Enable audio</button>
+          <button class="btn btn-outline btn-sm" onclick="restorePrivateBackup()">Restore private backup</button>
+          <button class="btn btn-outline btn-sm" onclick="exportPrivateDraft()">Export unsynced draft</button>
+          <button class="btn btn-outline btn-sm" onclick="signOutPrivateJournal()">Sign out</button>
+        </div>
+      </div>
+
       <div class="form-actions">
-        <button class="btn btn-outline" onclick="closeModal('settingsModal')">Cancel</button>
         <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
       </div>
     </div>
@@ -1906,7 +1918,22 @@ button,[role=button],.journal-day-header,input,select,.tab-btn{touch-action:mani
         <label>Strategy</label>
         <select id="tStrategy">
           <option value="">— None —</option>
-          <optgroup label="SMC Concepts">
+          <optgroup label="Crypto">
+     <option value="BTCUSD">BTCUSD (Bitcoin)</option>
+     <option value="ETHUSD">ETHUSD (Ethereum)</option>
+     <option value="SOLUSD">SOLUSD (Solana)</option>
+     <option value="BNBUSD">BNBUSD (BNB)</option>
+     <option value="XRPUSD">XRPUSD (XRP)</option>
+     <option value="ADAUSD">ADAUSD (Cardano)</option>
+     <option value="DOGEUSD">DOGEUSD (Dogecoin)</option>
+     <option value="AVAXUSD">AVAXUSD (Avalanche)</option>
+     <option value="LINKUSD">LINKUSD (Chainlink)</option>
+     <option value="DOTUSD">DOTUSD (Polkadot)</option>
+     <option value="LTCUSD">LTCUSD (Litecoin)</option>
+     <option value="MATICUSD">MATICUSD (Polygon)</option>
+     <option value="TAOUSD">TAOUSD (Bittensor)</option>
+   </optgroup>
+   <optgroup label="SMC Concepts">
             <option value="Order Block">Order Block (OB)</option>
             <option value="Order Flow">Order Flow</option>
             <option value="Break of Structure">Break of Structure (BOS)</option>
@@ -2328,6 +2355,7 @@ function openTradeModal(tradeId = null) {
   if (!acc.sessions.length) { showToast('Add a session first', 'error'); return; }
 
   document.getElementById('editTradeId').value = tradeId || '';
+  window.__editingImported = false;
   const swordSVG = `<span class="icon" style="margin-right:6px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m2 22 6-6"/><path d="M17.5 14.5 19 13l2 2-1.5 1.5"/></svg></span>`;
   const pencilSVG = `<span class="icon" style="margin-right:6px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></span>`;
   document.getElementById('tradeModalTitle').innerHTML = tradeId ? pencilSVG + 'Edit Trade' : swordSVG + 'Log Trade';
@@ -2381,6 +2409,7 @@ function openTradeModal(tradeId = null) {
       }
       sel.value = t.sessionDate;
       document.getElementById('autoCalcPreview').style.display = 'none';
+      window.__editingImported = !!(t.brokerTicket || /imported|MT5 Import|MD Import/i.test((t.strategy || '') + ' ' + (t.notes || '')));
     }
   } else {
     document.getElementById('tSymbol').value   = Array.from(symbolSelect.options).some(o => o.value === lastSymbol) ? lastSymbol : 'XAUUSD';
@@ -2455,8 +2484,8 @@ function saveTrade() {
   const sl          = parseFloat(document.getElementById('tSL').value) || 0;
   const tp          = parseFloat(document.getElementById('tTP').value) || 0;
   const pips        = parseFloat(document.getElementById('tPips').value) || 0;
-  const gross       = parseFloat(document.getElementById('tGross').value);
-  const fee         = parseFloat(document.getElementById('tFee').value) || 0;
+  let gross       = parseFloat(document.getElementById('tGross').value);
+  let fee         = parseFloat(document.getElementById('tFee').value) || 0;
   const rr          = parseFloat(document.getElementById('tRR').value) || 0;
   const rawScreenshot = document.getElementById('tScreenshotData').value || '';
   const screenshot = HJRender.image(rawScreenshot);
@@ -2465,6 +2494,13 @@ function saveTrade() {
   const strategy    = document.getElementById('tStrategy').value;
   const sessionDate = document.getElementById('tSession').value;
   const editId      = document.getElementById('editTradeId').value;
+
+  if (isCryptoSymbol(symbol) && isNaN(gross)) {
+    const entryVal = parseFloat(document.getElementById('tEntry').value) || 0;
+    const lotsVal = parseFloat(document.getElementById('tLots').value) || 0;
+    gross = 0;
+    fee = lotsVal && entryVal ? FEE_TYPE.CRYPTO(lotsVal, entryVal) : 0;
+  }
 
   if (!symbol || isNaN(gross)) { showToast('Enter entry price, lot size and SL/TP to calculate', 'error'); return; }
 
@@ -2585,6 +2621,10 @@ function lacksManualPricing(symbol) {
 }
 
 function autoCalc() {
+  if (window.__editingImported && document.getElementById('editTradeId').value) {
+    // Preserve broker-reported P&L, fees, pips and R:R for imported trades; do not overwrite on price edits.
+    return;
+  }
   const symbol  = document.getElementById('tSymbol').value;
   const dir     = document.getElementById('tDir').value;
   const outcome = document.getElementById('tOutcome').value;
@@ -2596,7 +2636,7 @@ function autoCalc() {
   const preview = document.getElementById('autoCalcPreview');
 
   // Need entry + lots + at least one of SL/TP
-  if (!entry || !lots || isCryptoSymbol(symbol) || lacksManualPricing(symbol) || (!slPrice && !tpPrice)) {
+  if (!entry || !lots || lacksManualPricing(symbol) || (!slPrice && !tpPrice)) {
     preview.style.display = 'none';
     document.getElementById('tPips').value  = '';
     document.getElementById('tGross').value = '';
@@ -3456,6 +3496,7 @@ async function handleMT5File(input) {
   const files = Array.from(input.files || []);
   input.value = '';
   if (!acc || !files.length) return;
+  window.__mdImportRejected = [];
   try {
     const trades = [];
     for (const file of files) {
@@ -3463,8 +3504,15 @@ async function handleMT5File(input) {
       trades.push(...parseTradeFile(text, file.name));
     }
     if (acc !== getActiveAccount()) return;
-    if (trades.length) showMT5ImportPreview(trades, acc);
-    else showToast('No supported closed trades found', 'error');
+    const rejected = window.__mdImportRejected || [];
+    if (trades.length) {
+      if (rejected.length) showToast(`${rejected.length} markdown row(s) rejected during import`, 'error');
+      showMT5ImportPreview(trades, acc);
+    } else if (rejected.length) {
+      showToast(`No trades imported. ${rejected.length} row(s) rejected: ${rejected[0]}`, 'error');
+    } else {
+      showToast('No supported closed trades found', 'error');
+    }
   } catch (error) { showToast('Import failed: ' + error.message, 'error'); }
 }
 
@@ -3502,8 +3550,9 @@ function parseTradeFile(text, name) {
 function parseMarkdownTables(text) {
   try {
     // Find markdown tables: | header | header | | --- | --- | | data | data |
-    const tableRegex = /\|(.+?)\|\n\|[\s\-\|:]+\|\n((?:\|.+?\|\n?)+)/g;
+    const tableRegex = /\|(.+)\|\n\|[\s\-|:]+\|\n((?:\|.+\|\n?)+)/g;
     const trades = [];
+    const rejected = [];
     let match;
     
     while ((match = tableRegex.exec(text)) !== null) {
@@ -3531,14 +3580,21 @@ function parseMarkdownTables(text) {
         else if (key.includes('date') || key.includes('time') || key.includes('session')) colMap.sessionDate = i;
       });
       
+      if (colMap.symbol === undefined || colMap.lots === undefined) {
+        rejected.push('A markdown table is missing required Symbol and Lots/Volume columns.');
+        continue;
+      }
+      
       let imported = 0;
       for (const row of dataRows) {
         const cells = row.trim().slice(1,-1).split('|').map(c => c.trim());
-        if (cells.length < headerRow.length) continue;
+        if (cells.length < headerRow.length) { rejected.push('Row skipped: column count mismatch.'); continue; }
         
         const symbol = cells[colMap.symbol]?.toUpperCase();
         const dirRaw = cells[colMap.dir]?.toLowerCase();
-        const dir = dirRaw?.includes('buy') || dirRaw?.includes('long') ? 'Long' : 'Short';
+        if (!dirRaw) { rejected.push(`Row skipped (${symbol || 'unknown'}): missing direction.`); continue; }
+        const dir = dirRaw.includes('buy') || dirRaw.includes('long') ? 'Long' : dirRaw.includes('sell') || dirRaw.includes('short') ? 'Short' : null;
+        if (!dir) { rejected.push(`Row skipped (${symbol || 'unknown'}): unrecognized direction "${cells[colMap.dir]}".`); continue; }
         const outcome = cells[colMap.outcome] || 'Manual';
         const entry = parseFloat(cells[colMap.entry]) || 0;
         const lots = parseFloat(cells[colMap.lots]) || 0;
@@ -3552,7 +3608,7 @@ function parseMarkdownTables(text) {
         const rr = parseFloat(cells[colMap.rr]) || 0;
         const sessionDate = HJImport.date(cells[colMap.sessionDate]);
         
-        if (!symbol || lots === 0) continue;
+        if (!symbol || !(lots > 0)) { rejected.push(`Row skipped (${symbol || 'unknown'}): missing symbol or invalid lots.`); continue; }
         
         const trade = {
           symbol,
@@ -3576,6 +3632,7 @@ function parseMarkdownTables(text) {
       }
     }
     
+    window.__mdImportRejected = (window.__mdImportRejected || []).concat(rejected);
     return trades;
   } catch (error) { throw new Error('Unreadable Markdown trade table.'); }
 }
@@ -4236,6 +4293,9 @@ function cancelHunterNameEdit() {
 
 // ─── SETTINGS ─────────────────────────────────────────────────────────────────
 function openSettingsModal() {
+  const emailEl = document.getElementById('signedInEmail');
+  const settingsEmail = document.getElementById('settingsSignedInEmail');
+  if (settingsEmail) settingsEmail.textContent = emailEl ? (emailEl.textContent || '').trim() : '';
   openModal('settingsModal');
 }
 
