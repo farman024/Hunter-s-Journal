@@ -39,6 +39,7 @@ function showPrivateState(value) {
   }
   loadSettings();
   document.documentElement.setAttribute('data-theme', state.theme);
+  if (window.applyLightTheme) window.applyLightTheme();
   updateThemeBtn(); performRender(); updateProfileUI();
   document.getElementById('privateGate').hidden = true;
   document.getElementById('journalApp').hidden = false;

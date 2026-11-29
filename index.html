@@ -1223,6 +1223,11 @@ button,[role=button],.journal-day-header,input,select,.tab-btn{touch-action:mani
 #slOverlay .window-title::before,#rankBanner .window-title::before,#statsGrid .window-title::before{content:none!important}
 </style>
 
+<style id="hide-main-account-audio">
+#soundDesk { display: none !important; }
+#privateAccountActions { display: none !important; }
+:root { --deskHeight: 0px !important; }
+</style>
 </head>
 <body>
 <div id="soundDesk" aria-label="System audio controls"><span class="deskTitle">SYSTEM AUDIO</span><button id="sdEnable" type="button">Enable audio</button><button id="mute" type="button" aria-pressed="false" hidden>Mute</button><label for="volume" id="volLabel" hidden>Volume</label><input id="volume" type="range" min="0" max="100" value="38" hidden><output for="volume" id="volValue" hidden>38%</output></div>
@@ -2217,11 +2222,18 @@ function toggleTheme() {
   state.theme = state.theme === 'dark' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', state.theme);
   updateThemeBtn();
+  applyLightTheme();
   save();
   if (equityChartInstance) { equityChartInstance.destroy(); equityChartInstance = null; }
   const acc = getActiveAccount();
   if (acc) renderChart(acc);
 }
+function applyLightTheme() {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const refined = document.getElementById('system-refined-theme');
+  if (refined) refined.disabled = !dark;
+}
+
 function updateThemeBtn() {
   const btn = document.getElementById('themeBtn');
   if (state.theme === 'dark') {
