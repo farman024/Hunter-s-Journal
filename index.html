@@ -1228,6 +1228,65 @@ button,[role=button],.journal-day-header,input,select,.tab-btn{touch-action:mani
 #privateAccountActions { display: none !important; }
 :root { --deskHeight: 0px !important; }
 </style>
+<style id="light-mode-panel-fixes">
+/* Profile avatar stays circular in every theme */
+#journalApp #profileBtn { border-radius: 50% !important; }
+
+/* System notification: light presentation */
+[data-theme="light"] .sl-overlay {
+  background: rgba(240,240,255,0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+[data-theme="light"] .sl-overlay::before { opacity: .35; }
+[data-theme="light"] .sl-card {
+  background: #ffffff;
+  border: 1.5px solid #6c63ff;
+  box-shadow: 0 18px 50px rgba(70,60,160,0.18);
+}
+[data-theme="light"] .sl-card .window-title { color: #2a2560; }
+[data-theme="light"] .sl-badge { color: #8a6a18; border-color: rgba(176,140,40,0.45); }
+[data-theme="light"] .sl-ranks #slOldRank { color: #8a86a8; }
+[data-theme="light"] .sl-ranks .sl-arrow { color: #6d6990; }
+[data-theme="light"] .sl-ranks #slNewRank { color: #a67c00; text-shadow: 0 0 18px rgba(200,160,40,0.25); }
+[data-theme="light"] .sl-ranktitle { color: #2a2560; }
+[data-theme="light"] .sl-card .sl-body p { color: #3c3760; }
+[data-theme="light"] .sl-card .sl-body p em { color: #6c63ff; text-shadow: none; }
+[data-theme="light"] .sl-close { background: #6c63ff; border-color: #5a52e0; color: #ffffff; }
+
+/* Hunter Status Window: light presentation */
+[data-theme="light"] .id-card-overlay { background: rgba(240,240,255,0.88); }
+[data-theme="light"] #hunterIDCard { background: linear-gradient(160deg,#ffffff 0%,#f5f4ff 60%,#faf7ff 100%); }
+[data-theme="light"] #hunterIDCard::after { background: linear-gradient(160deg,#ffffff 0%,#f5f4ff 60%,#faf7ff 100%); }
+[data-theme="light"] #hunterIDCard .scanlines { opacity: .35; }
+[data-theme="light"] .card-name { color: #1a1a3e; text-shadow: 0 0 16px rgba(108,99,255,0.2); }
+[data-theme="light"] .card-id { color: rgba(26,26,62,0.5); }
+[data-theme="light"] .card-avatar { background: rgba(108,99,255,0.08); }
+[data-theme="light"] .card-avatar-placeholder { color: rgba(80,70,160,0.55); }
+[data-theme="light"] .card-rank-badge-large { background: rgba(108,99,255,0.08); }
+[data-theme="light"] .card-stat { background: rgba(108,99,255,0.05); border-color: rgba(26,26,74,0.12); }
+[data-theme="light"] .card-stat-label { color: rgba(26,26,62,0.5); }
+[data-theme="light"] .card-stat-value { color: #1a1a3e; }
+[data-theme="light"] .card-stat-value.green { color: #00875a; }
+[data-theme="light"] .card-stat-value.red { color: #c62828; }
+[data-theme="light"] .card-stat-value.gold { color: #a67c00; }
+[data-theme="light"] .card-stat-value.blue { color: #0277bd; }
+[data-theme="light"] .card-progress-label { color: rgba(26,26,62,0.5); }
+[data-theme="light"] .card-progress-track { background: rgba(26,26,74,0.12); }
+[data-theme="light"] .card-footer { color: rgba(26,26,62,0.35); }
+
+/* App modals: replace the fixed dark plate from the motion layer */
+[data-theme="light"] #journalApp .modal {
+  background:
+    linear-gradient(#aca8ff,#aca8ff) top right/24px 1px,
+    linear-gradient(#aca8ff,#aca8ff) top right/1px 14px,
+    linear-gradient(#aca8ff,#aca8ff) bottom left/24px 1px,
+    linear-gradient(#aca8ff,#aca8ff) bottom left/1px 14px,
+    #ffffff;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 1px #c0c0ee;
+}
+</style>
 </head>
 <body>
 <div id="soundDesk" aria-label="System audio controls"><span class="deskTitle">SYSTEM AUDIO</span><button id="sdEnable" type="button">Enable audio</button><button id="mute" type="button" aria-pressed="false" hidden>Mute</button><label for="volume" id="volLabel" hidden>Volume</label><input id="volume" type="range" min="0" max="100" value="38" hidden><output for="volume" id="volValue" hidden>38%</output></div>
