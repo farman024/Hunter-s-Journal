@@ -1229,8 +1229,22 @@ button,[role=button],.journal-day-header,input,select,.tab-btn{touch-action:mani
 :root { --deskHeight: 0px !important; }
 </style>
 <style id="light-mode-panel-fixes">
-/* Profile avatar stays circular in every theme */
-#journalApp #profileBtn { border-radius: 50% !important; }
+/* Profile avatar stays circular and square in every theme */
+#journalApp #profileBtn {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  border-radius: 50% !important;
+}
+@media (max-width: 600px) {
+  #journalApp #profileBtn {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+}
 
 /* System notification: light presentation */
 [data-theme="light"] .sl-overlay {
