@@ -25,6 +25,19 @@ A Solo Leveling-inspired trading journal that brings trade records, session refl
 | Responsive interface | A dedicated login screen, compact mobile account actions, a wider account selector and stacked discipline controls on small screens. Desktop keeps its own layout. |
 | Import and export | CSV and MT5 trade imports; CSV, JSON and text exports; and a print view for printing or browser PDF output. Export formats are not all interchangeable backups. |
 
+## Rank progression (E → S)
+
+Profit-target progress maps to a Solo Leveling hunter rank. Hit 15% and awaken to D-Rank; cross 90% and become S-Rank. Crossing a threshold triggers the animated rank-up notification with its system popup.
+
+| Rank | Progress |
+| --- | --- |
+| E | 0 – 15% |
+| D | 15 – 30% |
+| C | 30 – 50% |
+| B | 50 – 70% |
+| A | 70 – 90% |
+| S | 90 – 100% |
+
 ## Privacy & security model
 
 Google sign-in is handled by Supabase Auth. Before showing the journal, the client verifies the signed-in user with the server and loads that user's cloud state. A failed read is not treated as permission to create or upload an empty replacement.
